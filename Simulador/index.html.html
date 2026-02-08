@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Simulador de Campeonato</title>
+
+<style>
+body { background:#111; color:#fff; font-family:Arial; }
+table { width:100%; border-collapse:collapse; margin-top:20px; }
+th,td { border:1px solid #444; padding:5px; text-align:center; }
+th { background:#222; }
+
+.libertadores{background:#003cff}
+.preliberta{background:#ff8c00}
+.sulamericana{background:#00a86b}
+.meio{background:#333}
+.z4{background:#b00000}
+
+.jogo { border:1px solid #444; padding:6px; margin:4px 0; }
+input { width:40px; }
+button { margin-left:6px; }
+</style>
+</head>
+
+<body>
+
+<h1>Tabela</h1>
+<table>
+<thead>
+<tr>
+<th>#</th><th>Time</th><th>Pts</th><th>J</th><th>V</th>
+<th>E</th><th>D</th><th>GM</th><th>GS</th><th>SG</th>
+</tr>
+</thead>
+<tbody id="tabela"></tbody>
+</table>
+
+<h1>Jogos</h1>
+<div id="jogos"></div>
+
+<script>
+const times = [
+"Chapecoense","Mirassol","Coritiba","Remo","América-MG","Athletic",
+"Atlético-GO","Avaí","Botafogo-SP","CRB","Criciúma","Cuiabá","Goiás",
+"Juventude","Londrina","Náutico","Novorizontino","Operário-PR",
+"Ponte Preta","São Bernardo","Vila Nova","Confiança","Ypiranga",
+"Maringá","Ituano","Botafogo-PB","Figueirense","Anápolis","Itabaiana",
+"Guarani","Floresta","Brusque","Caxias","Inter de Limeira","Maranhão",
+"Santa Cruz","Paysandu","Volta Redonda","Amazonas","Ferroviária",
+"Sousa","São Caetano","Portuguesa-SP","Portuguesa-RJ","Treze",
+"Desportiva Guarabira","Campinense","Atlético Cajazeirense",
+"Nacional de Patos","Confiança-Sapé"
+];
+
+let dados = {};
+times.forEach(t=>{
+dados[t]={pts:0,j:0,v:0,e:0,d:0,gm:0,gs:0};
+});
+
+let jogosSalvos = {};
+
+function aplicarResultado(a,b,gA,gB){
+let A=dados[a], B=dados[b];
+A.j++; B.j++;
+A.gm+=gA; A.gs+=gB;
+B.gm+=gB; B.gs+=gA;
+
+if(gA>gB){A.v++;A.pts+=3;B.d++;}
+else if(gB>gA){B.v++;B.pts+=3;A.d++;}
+else{A.e++;B.e++;A.pts++;B.pts++;}
+}
+
+function removerResultado(a,b,gA,gB){
+let A=dados[a], B=dados[b];
+A.j--; B.j--;
+A.gm-=gA; A.gs-=gB;
+B.gm-=gB; B.gs-=gA;
+
+if(gA>gB){A.v--;A.pts-=3;B.d--;}
+else if(gB>gA){B.v--;B.pts-=3;A.d--;}
+else{A.e--;B.e--;A.pts--;B.pts--;}
+}
+
+function salvarJogo(id,a,b,gA,gB){
+if(isNaN(gA)||isNaN(gB)) return;
+
+if(jogosSalvos[id]){
+let r=jogosSalvos[id];
+removerResultado(a,b,r.gA,r.gB);
+}
+
+aplicarResultado(a,b,gA,gB);
+jogosSalvos[id]={gA,gB};
+
+atualizarTabela();
+}
+
+function atualizarTabela(){
+let lista=Object.entries(dados);
+lista.sort((a,b)=>
+b[1].pts-a[1].pts||
+(b[1].gm-b[1].gs)-(a[1].gm-a[1].gs)||
+b[1].gm-a[1].gm
+);
+
+let html="";
+lista.forEach((t,i)=>{
+let c=i<10?"libertadores":i<20?"preliberta":i<30?"sulamericana":i<46?"meio":"z4";
+html+=`<tr class="${c}">
+<td>${i+1}</td><td>${t[0]}</td>
+<td>${t[1].pts}</td><td>${t[1].j}</td>
+<td>${t[1].v}</td><td>${t[1].e}</td>
+<td>${t[1].d}</td><td>${t[1].gm}</td>
+<td>${t[1].gs}</td><td>${t[1].gm-t[1].gs}</td>
+</tr>`;
+});
+document.getElementById("tabela").innerHTML=html;
+}
+
+let html="";
+let id=0;
+for(let i=0;i<times.length;i++){
+for(let j=i+1;j<times.length;j++){
+html+=`
+<div class="jogo">
+${times[i]} x ${times[j]}
+<input id="a${id}"> x <input id="b${id}">
+<button onclick="salvarJogo(${id},'${times[i]}','${times[j]}',
++document.getElementById('a${id}').value,
++document.getElementById('b${id}').value)">Salvar</button>
+</div>`;
+id++;
+
+html+=`
+<div class="jogo">
+${times[j]} x ${times[i]}
+<input id="a${id}"> x <input id="b${id}">
+<button onclick="salvarJogo(${id},'${times[j]}','${times[i]}',
++document.getElementById('a${id}').value,
++document.getElementById('b${id}').value)">Salvar</button>
+</div>`;
+id++;
+}}
+document.getElementById("jogos").innerHTML=html;
+atualizarTabela();
+</script>
+
+</body>
+</html>
